@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Register a new student account to join the Online Exam Platform.">
+    <title>Register - Online Exam Platform</title>
+    <link rel="stylesheet" href="../static/css/style.css">
+    <script defer src="../static/js/register.js"></script>
+</head>
+<body>
+
+<div class="navbar">
+    <span class="navbar-brand">Online Exam Platform</span>
+</div>
+
+<div class="container">
+    <h1 id="page-title">Register Account</h1>
+    <p class="text-center" style="color: var(--text-muted); margin-bottom: 1.5rem;">Join the platform to take exams and check your score rankings</p>
+
+    <div id="error-msg" class="alert alert-error" style="display: none;"></div>
+    <div id="success-msg" class="alert alert-success" style="display: none;"></div>
+
+    <form id="register-form">
+        <div class="form-group">
+            <label for="name">Full Name</label>
+            <input type="text" id="name" placeholder="John Doe" required>
+        </div>
+
+        <div class="form-group">
+            <label for="email">Email Address</label>
+            <input type="email" id="email" placeholder="john@example.com" required>
+        </div>
+
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" placeholder="••••••••" required>
+        </div>
+
+        <button type="submit" id="submit-btn">
+            Register
+        </button>
+    </form>
+
+    <div class="text-center mt-4">
+        <p style="color: var(--text-muted);">
+            Already have an account?
+            <a href="login.html" id="login-link">
+                Login Here
+            </a>
+        </p>
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,571 @@
+================================================================================
+                      ONLINE EXAM PLATFORM - COMPLETE ARCHITECTURE
+                                  & VIVA PREPARATION GUIDE
+================================================================================
+
+This document contains a comprehensive breakdown of the Online Exam Platform,
+its directory structure, database design, API specification, and an in-depth
+technical interview manual containing code examples, architectural reviews,
+and security patterns.
+
+--------------------------------------------------------------------------------
+1. ARCHITECTURAL OVERVIEW & TECHNOLOGY STACK
+--------------------------------------------------------------------------------
+The project uses a clean decouple-ready client-server model:
+
+* Backend Framework: FastAPI (Python 3.13+)
+  - Fast, high-performance web framework utilizing ASGI standards.
+  - Automatic type verification and serializations via Pydantic.
+  - Built-in OpenAPI documentation support.
+* ORM Layer: SQLAlchemy 2.0+
+  - Declarative base mapping linking Python classes directly to database schemas.
+  - SessionMaker context utility to isolate SQL threads.
+* Database: SQLite
+  - Lightweight, file-based relational database.
+  - Zero-configuration setup, ideal for simple and self-contained applications.
+* Frontend: Vanilla HTML5, CSS3, & JS (ES6)
+  - Zero-build-time frontend utilizing standard browser APIs.
+  - State management handles authentication metadata inside localStorage.
+  - Fluid styling utilizes Inter Google Fonts, glassmorphism cards, and
+    responsive grid systems.
+
+--------------------------------------------------------------------------------
+2. PROJECT PATH MAP
+--------------------------------------------------------------------------------
+online_exam_platform_antiGravity/
+├── backend/
+│   ├── main.py              # Application entry, static mounts, and startup seeds
+│   ├── database.py          # SQLite connection pooling & SessionLocal creation
+│   ├── requirements.txt     # Dependency list (fastapi, uvicorn, sqlalchemy, pydantic)
+│   ├── database.db          # Live SQLite file (auto-generated)
+│   ├── models/              # Declarative database model tables
+│   │   ├── user.py          # User schema (id, name, email, password, role)
+│   │   ├── exam.py          # Exam schema (id, title)
+│   │   ├── question.py      # Question schema (id, exam_id, question, options, answer)
+│   │   └── result.py        # Result schema (id, student_id, exam_id, score)
+│   ├── schemas/             # Pydantic schemas for request validation & serializations
+│   │   ├── user_schema.py   # UserCreate, UserLogin, UserResponse
+│   │   ├── exam_schema.py   # ExamCreate, ExamResponse
+│   │   ├── question_schema.py # QuestionCreate, QuestionResponse, AnswersSubmit
+│   │   └── result_schema.py # ResultResponse, LeaderboardEntry, AdminResultResponse
+│   ├── routers/             # Endpoint grouping handlers
+│   │   ├── auth.py          # User registration, login, and get_current_user dependency
+│   │   ├── student.py       # Exams lists and questions fetching APIs
+│   │   ├── result.py        # Answer submission grading and student ranking APIs
+│   │   └── admin.py         # Exam/question creations & admin logs access APIs
+│   ├── services/            # Pure functions carrying business logic
+│   │   ├── auth_service.py  # User creation & credentials validator
+│   │   ├── exam_service.py  # Exam loaders & question lists formatters
+│   │   └── score_service.py # Grade calculation, session commits, and leaderboard queries
+│   └── utils/               # Shared helpers
+│       ├── hash.py          # SHA-256 password hash encoder
+│       └── jwt_handler.py   # Base64 stateless verification tokens encoder/decoder
+│
+├── documentation.txt        # This in-depth documentation file
+└── frontend/
+    ├── templates/           # Static HTML page templates
+    │   ├── login.html       # Login form containing student & admin toggles
+    │   ├── register.html    # Registration form for student onboarding
+    │   ├── dashboard.html   # Main exam cards display for students
+    │   ├── exam.html        # Dynamic question selection form
+    │   ├── result.html      # Score summary card
+    │   ├── leaderboard.html # High scores table
+    │   └── admin_dashboard.html # Administrator panel for logs & management
+    └── static/
+        ├── css/
+        │   └── style.css    # Responsive gradient-rich stylesheet
+        └── js/              # JS script controllers communicating with backend
+            ├── login.js
+            ├── register.js
+            ├── dashboard.js
+            ├── exam.js
+            ├── result.js
+            ├── leaderboard.js
+            └── admin_dashboard.js
+
+--------------------------------------------------------------------------------
+3. DATABASE SCHEMAS & RELATIONSHIPS
+--------------------------------------------------------------------------------
+```
+  ┌──────────────┐         ┌──────────────┐
+  │    users     │         │    exams     │
+  ├──────────────┤         ├──────────────┤
+  │ id (PK)      │         │ id (PK)      │
+  │ name         │         │ title        │
+  │ email        │         └──────┬───────┘
+  │ password     │                │
+  │ role         │                │ 1
+  └──────┬───────┘                │
+         │                        ▼ 0..N
+         │                 ┌──────────────┐
+         │                 │  questions   │
+         │                 ├──────────────┤
+         │                 │ id (PK)      │
+         │                 │ exam_id (FK) ◄──── (Omitted from student responses)
+         │ 1               │ question     │
+         │                 │ option1..4   │
+         ▼ 0..N            │ answer       │
+  ┌──────────────┐         └──────────────┘
+  │   results    │
+  ├──────────────┤
+  │ id (PK)      │
+  │ student_id(FK)
+  │ exam_id (FK) │
+  │ score        │
+  └──────────────┘
+```
+
+--------------------------------------------------------------------------------
+4. API ROUTING LIST
+--------------------------------------------------------------------------------
+
+A. Authentication APIs (Prefix: `/api/auth`)
+  * `POST /api/auth/register`
+    - Payload: `UserCreate` (name, email, password)
+    - Returns: `UserResponse` (id, name, email, role)
+  * `POST /api/auth/login`
+    - Payload: `UserLogin` (email, password)
+    - Returns: Token packet (access_token, token_type, user details)
+
+B. Student Action APIs (Prefix: `/api`)
+  * `GET /api/exams`
+    - Headers: `Authorization: Bearer <token>`
+    - Returns: List of available exams (id, title, question_count)
+  * `GET /api/exams/{exam_id}/questions`
+    - Headers: `Authorization: Bearer <token>`
+    - Returns: List of options/questions (answers excluded).
+  * `POST /api/exams/{exam_id}/submit`
+    - Headers: `Authorization: Bearer <token>`
+    - Payload: `AnswersSubmit` (dictionary mapping question IDs to values)
+    - Returns: Score summary (score, total, percentage)
+  * `GET /api/results/leaderboard`
+    - Headers: `Authorization: Bearer <token>`
+    - Returns: Sorted rankings (student_name, exam_title, score)
+
+C. Administrator Actions APIs (Prefix: `/api/admin`)
+  * `POST /api/admin/exams`
+    - Headers: `Authorization: Bearer <admin_token>`
+    - Payload: `ExamCreate` (title)
+    - Returns: Newly created Exam object.
+  * `POST /api/admin/questions`
+    - Headers: `Authorization: Bearer <admin_token>`
+    - Payload: `QuestionCreate` (exam_id, question, option1..4, answer)
+    - Returns: Question object (excluding answer).
+  * `GET /api/admin/results`
+    - Headers: `Authorization: Bearer <admin_token>`
+    - Returns: List of all student exam logs (student_name, student_email, exam_title, score).
+
+--------------------------------------------------------------------------------
+5. IN-DEPTH TECHNICAL INTERVIEW GUIDE (WITH CODE EXAMPLES)
+--------------------------------------------------------------------------------
+
+================================================================================
+Q1: Why choose FastAPI instead of classic frameworks like Django or Flask?
+================================================================================
+FastAPI holds substantial advantages over Flask and Django for APIs:
+1. Asynchronous Execution (Concurrency): FastAPI natively runs on ASGI servers 
+   (like Uvicorn) using Python's `async/await`. Flask is built on WSGI 
+   standards and runs synchronously, blocking threads on long database operations.
+2. Serialization & Type Safety: FastAPI uses Pydantic to validate data types at 
+   compile/runtime. Django requires complex serializers (Django REST Framework), 
+   and Flask requires manual request validation.
+3. Automatic OpenAPI Specs: FastAPI generates documentation (/docs) dynamically 
+   based on the Pydantic schemas.
+
+Example - FastAPI endpoint definition with Pydantic validation:
+```python
+# FastAPI automatically validates that the incoming payload matches UserCreate
+# structure, throwing a 422 Unprocessable Entity error if fields are missing.
+@router.post("/register", response_model=UserResponse)
+def register_user(user: UserCreate, db: Session = Depends(get_db)):
+    db_user = create_user(db, user.name, user.email, user.password)
+    if not db_user:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    return db_user
+```
+
+================================================================================
+Q2: Explain how your stateless authentication works. What does the token contain, 
+    and how does the server verify it?
+================================================================================
+Our authorization follows a stateless Bearer token model. Unlike stateful session
+storage, where the server keeps session IDs in memory/Redis, our server decodes 
+the token's base64 payload to retrieve details instantly.
+
+How the Token is Handled:
+1. Login generation: When the user logs in, `create_token` converts user metadata 
+   into a base64-encoded string.
+2. Dependency injection lookup: When calling protected routes, the client includes 
+   the token inside the `Authorization: Bearer <token>` header. The server runs 
+   the `get_current_user` check, decodes the token, and checks user authorization.
+
+Example - JWT-like Base64 handlers:
+```python
+# backend/utils/jwt_handler.py
+import base64
+import json
+
+def create_token(data: dict) -> str:
+    # Converts a dictionary into a base64 string
+    json_str = json.dumps(data)
+    token_bytes = base64.b64encode(json_str.encode('utf-8'))
+    return token_bytes.decode('utf-8')
+
+def decode_token(token: str) -> dict:
+    # Decodes base64 string back into a dictionary
+    try:
+        decoded_bytes = base64.b64decode(token.encode('utf-8'))
+        return json.loads(decoded_bytes.decode('utf-8'))
+    except Exception:
+        return None
+```
+
+Example - Verification Dependency Injection:
+```python
+# backend/routers/auth.py
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+
+security = HTTPBearer()
+
+def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+    token = credentials.credentials
+    payload = decode_token(token)
+    if not payload:
+        raise HTTPException(status_code=401, detail="Invalid or expired token")
+    return payload # returns dictionary: {"id": 1, "email": "...", "role": "..."}
+```
+
+================================================================================
+Q3: How do you prevent student cheating? Why is server-side grading critical?
+================================================================================
+Client-side grading is insecure. If correct answers were sent to the browser, 
+a student could inspect variables in the developer console (DevTools) or 
+intercept network responses (JSON body) to identify correct choices.
+
+Our Solution:
+1. Redacted questions payload: The `GET /api/exams/{id}/questions` API retrieves 
+   questions containing only options, leaving the `answer` field out:
+   ```python
+   # schemas/question_schema.py - Omit 'answer' completely from this schema!
+   class QuestionResponse(BaseModel):
+       id: int
+       exam_id: int
+       question: str
+       option1: str
+       option2: str
+       option3: str
+       option4: str
+   ```
+2. Server-side grading: The student posts their choice map (question ID to option). 
+   The server loads the real answer strings from the database, compares them 
+   case-insensitively, and commits the score to the database:
+   ```python
+   # services/score_service.py
+   def calculate_and_save_score(db: Session, student_id: int, exam_id: int, submitted_answers: dict):
+       questions = db.query(Question).filter(Question.exam_id == exam_id).all()
+       score = 0
+       for q in questions:
+           submitted_ans = submitted_answers.get(str(q.id))
+           if submitted_ans and str(submitted_ans).strip().lower() == str(q.answer).strip().lower():
+               score += 1
+       # Save result record to database
+       result = Result(student_id=student_id, exam_id=exam_id, score=score)
+       db.add(result)
+       db.commit()
+       return {"score": score, "total": len(questions)}
+   ```
+
+================================================================================
+Q4: What is a common concurrency issue in SQLite databases, and how does your 
+    code resolve it?
+================================================================================
+SQLite is a serverless database that writes directly to a local disk file. 
+When multiple requests execute simultaneously (concurrency), multiple OS threads 
+may attempt to read/write concurrently, resulting in locked database exceptions 
+or thread crossover faults.
+
+How We Solved It:
+1. Thread Isolation: In `backend/database.py`, we set the connection argument 
+   `connect_args={"check_same_thread": False}`. This tells SQLite it can handle 
+   calls across different threads.
+2. Context-Managed Sessions: We use a generator dependency `get_db()` to open 
+   a database session on every incoming web request and close it once the request 
+   completes:
+   ```python
+   # backend/database.py
+   def get_db():
+       db = SessionLocal()
+       try:
+           yield db
+       finally:
+           db.close() # Closes connection immediately after request finishes
+   ```
+3. Process Isolation: By yielding database connections per endpoint call, 
+   SQLAlchemy holds independent transactions. Transactions are locked during 
+   `db.commit()` and released, avoiding concurrency overlap issues.
+
+================================================================================
+Q5: Explain your password security design. Why is plain text bad, and what hash 
+    method did you use?
+================================================================================
+Storing passwords in plain text is a severe security risk. If the database file 
+is leaked or access is compromised, all user accounts are exposed. Additionally, 
+users often reuse passwords across different sites.
+
+Our Solution:
+We use a SHA-256 (Secure Hash Algorithm 256-bit) hashing process. SHA-256 is 
+a cryptographic one-way function. Once hashed, the original password string 
+cannot be mathematically reversed back.
+
+Example - Password hashing utility:
+```python
+# backend/utils/hash.py
+import hashlib
+
+def hash_password(pw: str) -> str:
+    # Encodes password to bytes, runs sha256, and extracts hexadecimal digest
+    return hashlib.sha256(pw.encode()).hexdigest()
+```
+When logging in, the server hashes the login input and compares it with the 
+stored hash:
+```python
+# backend/services/auth_service.py
+def authenticate_user(db: Session, email: str, password: str) -> User:
+    user = db.query(User).filter(User.email == email).first()
+    if not user:
+        return None
+    # Compare hashed input with hashed database record
+    if user.password == hash_password(password):
+        return user
+    return None
+```
+
+================================================================================
+Q6: How does the frontend handle page routing and token storage without React 
+    or Vue Router?
+================================================================================
+Since this is a simple static project, the frontend utilizes the browser's 
+native `localStorage` utility and DOM event listeners to handle user sessions 
+and page redirection.
+
+1. Session Store: Upon logging in, the browser saves the Bearer token and 
+   the user role data in `localStorage`:
+   ```javascript
+   localStorage.setItem('token', data.access_token);
+   localStorage.setItem('user', JSON.stringify(data.user));
+   ```
+2. Route Protection: When a user visits a template page (like the dashboard), 
+   the script immediately checks if the token is present. If it is missing or 
+   the role is incorrect, it redirects the browser back to `login.html`:
+   ```javascript
+   // frontend/static/js/dashboard.js
+   const token = localStorage.getItem('token');
+   if (!token) {
+       window.location.href = 'login.html'; // Redirect unauthorized users
+   }
+   ```
+3. API Headers: For all subsequent fetch calls, JavaScript appends the token 
+   to the authorization headers:
+   ```javascript
+   const response = await fetch('/api/exams', {
+       headers: { 'Authorization': `Bearer ${token}` }
+   });
+   ```
+
+================================================================================
+Q7: Explain the validation mechanism used in the Admin Dashboard to prevent 
+    bad database records during question entry.
+================================================================================
+If administrators input option answers that do not match any of the four 
+available options, the exam would contain unanswerable questions. 
+
+To prevent this data entry issue, the frontend validates the input before 
+submitting:
+```javascript
+// frontend/static/js/admin_dashboard.js
+const option1 = document.getElementById('option1').value.trim();
+const option2 = document.getElementById('option2').value.trim();
+const option3 = document.getElementById('option3').value.trim();
+const option4 = document.getElementById('option4').value.trim();
+const answer = document.getElementById('correct-answer').value.trim();
+
+// Check if correct answer exactly matches at least one option
+const options = [option1, option2, option3, option4];
+if (!options.includes(answer)) {
+    qError.textContent = 'Validation Error: Correct Answer Value must exactly match one of the four options.';
+    qError.style.display = 'block';
+    return; // Block API request submission
+}
+```
+
+================================================================================
+Q8: How did you resolve directory path mismatches in FastAPI static mounts?
+================================================================================
+In local environments, running the backend server from different working directories 
+(e.g., from `/Users/harshvardhan/` vs `/Users/harshvardhan/.../backend`) shifts 
+relative path evaluations. This can cause static file routes (`../frontend/static`) 
+to fail with 404 errors.
+
+Our Solution:
+We dynamically calculate paths based on the absolute location of `main.py` 
+itself:
+```python
+# backend/main.py
+import os
+# Find absolute directory containing main.py
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# Compute relative directory regardless of execution context
+FRONTEND_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "frontend"))
+STATIC_DIR = os.path.join(FRONTEND_DIR, "static")
+TEMPLATES_DIR = os.path.join(FRONTEND_DIR, "templates")
+
+# Mount directories securely
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+app.mount("/templates", StaticFiles(directory=TEMPLATES_DIR), name="templates")
+```
+
+================================================================================
+Q9: Explain your database join query for building the student logs dashboard.
+================================================================================
+To build the administrator logs table, we need data across three tables: 
+`results` (for scores), `users` (for student name/email), and `exams` (for 
+exam title).
+
+SQL Representation:
+```sql
+SELECT results.id, users.name, users.email, exams.title, results.score
+FROM results
+INNER JOIN users ON results.student_id = users.id
+INNER JOIN exams ON results.exam_id = exams.id
+ORDER BY results.id DESC;
+```
+
+SQLAlchemy implementation:
+```python
+# backend/routers/admin.py
+@router.get("/results", response_model=List[AdminResultResponse])
+def get_all_results(db: Session = Depends(get_db), _ = Depends(check_admin)):
+    # Joins tables and queries records
+    rows = db.query(Result, User, Exam).join(
+        User, Result.student_id == User.id
+    ).join(
+        Exam, Result.exam_id == Exam.id
+    ).order_by(Result.id.desc()).all()
+    
+    # Map raw tuple columns to a dictionary schema
+    results = []
+    for res, usr, exm in rows:
+        results.append({
+            "id": res.id,
+            "student_name": usr.name,
+            "student_email": usr.email,
+            "exam_title": exm.title,
+            "score": res.score
+        })
+    return results
+```
+
+================================================================================
+Q10: What is your seeding design? How does it avoid creating duplicates?
+================================================================================
+To make the application functional out of the box, it automatically seeds 
+exam questions and the default admin user on startup.
+
+To prevent duplicate records from being added on every server restart, we check 
+if database records exist before seeding:
+```python
+# backend/main.py
+def seed_data():
+    db = SessionLocal()
+    try:
+        # Check if an admin user already exists in the table
+        admin_user = db.query(User).filter(User.role == "admin").first()
+        if not admin_user:
+            # Only create and add user if they do not exist
+            admin_user = User(
+                name="System Administrator",
+                email="admin@example.com",
+                password=hash_password("adminpassword"),
+                role="admin"
+            )
+            db.add(admin_user)
+            db.commit()
+
+        # Check if any exams are present in the table
+        if db.query(Exam).count() == 0:
+            # Seed default exams and questions
+            python_exam = Exam(title="Python Basics Exam")
+            db.add(python_exam)
+            db.commit()
+            ...
+```
+
+================================================================================
+Q11: How would you scale this application to support thousands of concurrent students?
+================================================================================
+To scale this application for high-traffic environments:
+1. Database migration: Replace the file-based SQLite database with a server-based 
+   relational database like PostgreSQL or MySQL. SQLite blocks the entire file 
+   during write locks, which degrades performance under heavy load.
+2. Connection pooling: Configure connection pooling (e.g., pgBouncer) to reuse 
+   database connections.
+3. Process Clustering: Run FastAPI behind Gunicorn using multiple Uvicorn workers:
+   `gunicorn -w 4 -k uvicorn.workers.UvicornWorker main:app`
+4. Caching: Use Redis to cache exam questions, reducing database query overhead.
+5. Session Storage: Move stateless Base64 tokens to cryptographically signed JWT 
+   tokens using HS256 with expiration times, verifying them without database calls.
+
+================================================================================
+Q12: How would you prevent students from navigating away or opening multiple 
+     tabs during an exam?
+================================================================================
+While client-side scripts can be bypassed, you can add basic anti-cheating 
+measures to the UI:
+1. Tab Blur detection: Listen to window blur events to detect when a student 
+   navigates away or opens a new tab. If triggered, alert the student or auto-submit 
+   the exam:
+   ```javascript
+   window.addEventListener('blur', () => {
+       alert("Warning: You navigated away from the exam. This attempt has been logged.");
+       // Option to auto-submit the exam here
+   });
+   ```
+2. Fullscreen Lock: Use the browser Fullscreen API to lock the student's view:
+   ```javascript
+   document.documentElement.requestFullscreen();
+   ```
+   Listen to `fullscreenchange` events. If the student exits fullscreen mode, 
+   terminate the exam session.
+3. Server-side session limits: Maintain active test state in the database with 
+   a start timestamp. If a student attempts to fetch questions twice, or if the 
+   submission timestamp exceeds the allowed duration, reject the submission.
+
+================================================================================
+Q13: What is CORS, and why does your setup avoid CORS configurations?
+================================================================================
+Cross-Origin Resource Sharing (CORS) is a browser security mechanism that restricts 
+requests to a different domain than the one that served the webpage.
+
+If our frontend was served from a different port (e.g., Live Server on `5500`) 
+than our API backend (FastAPI on `8001`), the browser would block the API requests 
+unless we configured CORS middleware on the backend.
+
+Our Solution:
+By mounting the frontend directories directly on the FastAPI application:
+```python
+app.mount("/templates", StaticFiles(directory=TEMPLATES_DIR), name="templates")
+```
+Both the webpage and the API requests share the same host port (`127.0.0.1:8001`). 
+This matches the **Same-Origin Policy** and avoids the need for CORS configurations.
+
+================================================================================
+Q14: Explain the difference between SQLAlchemy's `db.add()` and `db.commit()`.
+================================================================================
+1. `db.add()` registers a Python object with the SQLAlchemy session. The object 
+   enters the "Pending" state. No SQL queries are executed against the database yet.
+2. `db.commit()` commits the transaction to the database. It flushes all pending 
+   operations (generating INSERT/UPDATE queries), writes the changes to disk, 
+   and releases transaction locks.
+3. `db.refresh()` is called after a commit to reload the object's attributes 
+   from the database. This is how we retrieve auto-incremented primary keys (e.g., `user.id`).
+================================================================================

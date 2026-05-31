@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="View global mock exam student ranking results on the Online Exam Platform leaderboard.">
+    <title>Leaderboard - Online Exam Platform</title>
+    <link rel="stylesheet" href="../static/css/style.css">
+    <script defer src="../static/js/leaderboard.js"></script>
+</head>
+<body>
+
+<div class="navbar">
+    <span class="navbar-brand">Platform Leaderboard</span>
+    <div class="navbar-user">
+        <a href="dashboard.html" style="color: white; font-weight: 500;">Back to Dashboard</a>
+    </div>
+</div>
+
+<div class="container" style="max-width: 800px; margin-top: 3rem;">
+    <h1 id="page-title" style="font-size: 1.75rem; text-align: left; margin-bottom: 0.5rem;">Student Rankings</h1>
+    <p style="color: var(--text-muted); margin-bottom: 2rem;">Global rankings of all completed exams sorted by scores.</p>
+
+    <div id="error-msg" class="alert alert-error" style="display: none;"></div>
+
+    <table class="leaderboard-table">
+        <thead>
+            <tr>
+                <th style="width: 80px;">Rank</th>
+                <th>Student Name</th>
+                <th>Exam Title</th>
+                <th style="text-align: right;">Score</th>
+            </tr>
+        </thead>
+        <tbody id="leaderboard-tbody">
+            <tr>
+                <td colspan="4" style="text-align: center; color: var(--text-muted);">Loading student rankings...</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+</body>
+</html>

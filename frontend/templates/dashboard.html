@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="View and start available online exams on your student dashboard.">
+    <title>Student Dashboard - Online Exam Platform</title>
+    <link rel="stylesheet" href="../static/css/style.css">
+    <script defer src="../static/js/dashboard.js"></script>
+</head>
+<body>
+
+<div class="navbar">
+    <span class="navbar-brand">Student Dashboard</span>
+    <div class="navbar-user">
+        <span id="user-badge" class="user-badge">Loading...</span>
+        <button id="logout-btn" class="logout-btn">Logout</button>
+    </div>
+</div>
+
+<div class="dashboard-container">
+    <div class="dashboard-main">
+        <h1 class="section-title">Available Exams</h1>
+        <div id="exam-grid" class="exam-grid">
+            <p style="color: var(--text-muted);">Loading available exams...</p>
+        </div>
+    </div>
+    
+    <div class="dashboard-side">
+        <div class="card-side">
+            <h2 style="font-size: 1.25rem; text-align: left; margin-bottom: 1rem;">Platform Rank</h2>
+            <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.5rem;">Check how you score against other students in global mock exams.</p>
+            <a href="leaderboard.html" id="view-leaderboard-btn" class="btn-secondary" style="display: block; text-align: center; padding: 0.75rem; border-radius: 0.5rem; font-weight: 600; border: 1.5px solid var(--primary);">View Leaderboard</a>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

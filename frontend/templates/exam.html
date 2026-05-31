@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Take online exams dynamically with instant grading services.">
+    <title>Active Exam - Online Exam Platform</title>
+    <link rel="stylesheet" href="../static/css/style.css">
+    <script defer src="../static/js/exam.js"></script>
+</head>
+<body>
+
+<div class="navbar">
+    <span id="exam-navbar-title" class="navbar-brand">Loading Exam...</span>
+    <div class="navbar-user">
+        <a href="dashboard.html" style="color: white; font-weight: 500; margin-right: 1rem;">Back to Dashboard</a>
+    </div>
+</div>
+
+<div class="container" style="max-width: 800px; margin-top: 2rem;">
+    <h1 id="exam-title" style="font-size: 1.75rem; text-align: left; margin-bottom: 2rem; border-bottom: 2px solid var(--border); padding-bottom: 1rem;">
+        Exam Questions
+    </h1>
+
+    <div id="error-msg" class="alert alert-error" style="display: none;"></div>
+
+    <form id="exam-form">
+        <div id="questions-container">
+            <p style="color: var(--text-muted);">Fetching exam questions, please wait...</p>
+        </div>
+
+        <button type="submit" id="submit-exam-btn" style="margin-top: 1.5rem;">
+            Submit Exam
+        </button>
+    </form>
+</div>
+
+</body>
+</html>

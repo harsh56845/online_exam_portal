@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Admin Dashboard to manage exams, add questions, and inspect student performance logs.">
+    <title>Admin Dashboard - Online Exam Platform</title>
+    <link rel="stylesheet" href="../static/css/style.css">
+    <script defer src="../static/js/admin_dashboard.js"></script>
+</head>
+<body>
+
+<div class="navbar">
+    <span class="navbar-brand">Admin Control Panel</span>
+    <div class="navbar-user">
+        <span class="user-badge" style="background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.4);">Administrator</span>
+        <button id="logout-btn" class="logout-btn">Logout</button>
+    </div>
+</div>
+
+<div class="dashboard-container" style="max-width: 1200px; grid-template-columns: 1fr 1fr; margin-top: 2rem;">
+    <!-- Left column: Analytics and Registered Students -->
+    <div class="dashboard-main" style="grid-column: 1 / -1;">
+        <div class="card-side" style="margin-bottom: 2rem; width: 100%;">
+            <h2 style="font-size: 1.5rem; text-align: left; margin-bottom: 0.5rem; color: var(--primary);">Student Performance & Logs</h2>
+            <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.5rem;">List of all completed exam sessions by students.</p>
+            
+            <div id="results-error" class="alert alert-error" style="display: none;"></div>
+            
+            <div style="overflow-x: auto;">
+                <table class="leaderboard-table" style="width: 100%;">
+                    <thead>
+                        <tr>
+                            <th>Student Name</th>
+                            <th>Email Address</th>
+                            <th>Exam Attempted</th>
+                            <th style="text-align: right;">Score Achieved</th>
+                        </tr>
+                    </thead>
+                    <tbody id="student-results-tbody">
+                        <tr>
+                            <td colspan="4" style="text-align: center; color: var(--text-muted);">Loading logs...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right column: Forms to Add Exams and Questions -->
+    <div class="dashboard-side">
+        <!-- Add Exam Card -->
+        <div class="card-side" style="margin-bottom: 2rem;">
+            <h2 style="font-size: 1.35rem; text-align: left; margin-bottom: 1rem; border-bottom: 2px solid var(--border); padding-bottom: 0.5rem;">Create New Exam</h2>
+            <div id="exam-alert-error" class="alert alert-error" style="display: none;"></div>
+            <div id="exam-alert-success" class="alert alert-success" style="display: none;"></div>
+            
+            <form id="create-exam-form">
+                <div class="form-group">
+                    <label for="exam-title">Exam Title</label>
+                    <input type="text" id="exam-title" placeholder="e.g. Advanced JavaScript" required>
+                </div>
+                <button type="submit">Create Exam</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="dashboard-side">
+        <!-- Add Question Card -->
+        <div class="card-side">
+            <h2 style="font-size: 1.35rem; text-align: left; margin-bottom: 1rem; border-bottom: 2px solid var(--border); padding-bottom: 0.5rem;">Add Exam Question</h2>
+            <div id="question-alert-error" class="alert alert-error" style="display: none;"></div>
+            <div id="question-alert-success" class="alert alert-success" style="display: none;"></div>
+            
+            <form id="create-question-form">
+                <div class="form-group">
+                    <label for="exam-select">Select Target Exam</label>
+                    <select id="exam-select" style="width: 100%; padding: 0.75rem 1rem; border: 1.5px solid var(--border); border-radius: 0.5rem; font-size: 1rem; outline: none;" required>
+                        <option value="" disabled selected>Loading exams...</option>
+                    </select>
+                </div>
+
+
+
+                <div class="form-group">
+                    <label for="question-text">Question Text</label>
+                    <input type="text" id="question-text" placeholder="e.g. What is the scope of 'const'?" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="option1">Option 1</label>
+                    <input type="text" id="option1" placeholder="e.g. Global" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="option2">Option 2</label>
+                    <input type="text" id="option2" placeholder="e.g. Block" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="option3">Option 3</label>
+                    <input type="text" id="option3" placeholder="e.g. Function" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="option4">Option 4</label>
+                    <input type="text" id="option4" placeholder="e.g. Lexical" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="correct-answer">Correct Answer Value</label>
+                    <input type="text" id="correct-answer" placeholder="Must exactly match one of the option texts above" required>
+                </div>
+
+                <button type="submit">Add Question</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>
